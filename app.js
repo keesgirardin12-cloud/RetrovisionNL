@@ -73,6 +73,7 @@
     };
     x.onerror = function () { cb('Netwerkfout of CORS-blokkade'); };
     x.ontimeout = function () { cb('Timeout'); };
+    x.onerror = function () { if (subFor === forUrl) showOsd('Ondertitels niet bereikbaar'); };
     x.send();
   }
 
@@ -169,24 +170,44 @@
     if (hls) { hls.destroy(); hls = null; }
     triedHls = false;
     isHlsNow = /\.m3u8(\?|$)/i.test(u);
-    while (video.firstChild) video.removeChild(video.firstChild);
-    var own = /\/x\//.test(u);
-    if (own) video.crossOrigin = 'anonymous'; else video.removeAttribute('crossorigin');
+    video.removeAttribute('crossorigin');
+    subCues = []; subEl.textContent = '';
     video.src = u;
-    if (own) {
-      var tr = document.createElement('track');
-      tr.kind = 'subtitles'; tr.srclang = 'nl'; tr.label = 'Ondertitels';
-      tr.src = u.replace('/x/', '/sub/'); tr.default = !subOff;
-      video.appendChild(tr);
-      setTimeout(applySubs, 500);
-    }
+    if (/\/x\//.test(u)) loadSubs(u.replace('/x/', '/sub/'), u);
     video.play();
   }
-  var subOff = false;
+  var subOff = false, subCues = [], subFor = '';
   try { subOff = localStorage.getItem('subOff') === '1'; } catch (err) {}
-  function applySubs() {
-    for (var i = 0; i < video.textTracks.length; i++) video.textTracks[i].mode = subOff ? 'hidden' : 'showing';
+  var subEl = document.createElement('div');
+  subEl.id = 'subs'; document.body.appendChild(subEl);
+  function tsec(t) { var m = /(\d+):(\d+):(\d+)[.,](\d+)/.exec(t); return m ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) + (+m[4]) / 1000 : 0; }
+  function loadSubs(url, forUrl) {
+    subFor = forUrl;
+    var x = new XMLHttpRequest();
+    x.open('GET', url, true);
+    x.onload = function () {
+      if (subFor !== forUrl) return;
+      if (x.status !== 200) { if (x.status !== 404) showOsd('Ondertitels: fout ' + x.status); return; }
+      var blocks = x.responseText.replace(/\r/g, '').split(/\n\s*\n/), out = [];
+      for (var i = 0; i < blocks.length; i++) {
+        var lines = blocks[i].split('\n'), j = 0;
+        while (j < lines.length && lines[j].indexOf('-->') < 0) j++;
+        if (j >= lines.length) continue;
+        var tt = lines[j].split('-->');
+        out.push({ a: tsec(tt[0]), b: tsec(tt[1]), t: lines.slice(j + 1).join('\n').replace(/<[^>]+>/g, '').replace(/\{[^}]*\}/g, '') });
+      }
+      subCues = out;
+      showOsd(out.length ? (subOff ? 'Ondertitels uit (0 = aan)' : 'Ondertitels aan') : 'Geen ondertitels');
+    };
+    x.send();
   }
+  video.addEventListener('timeupdate', function () {
+    if (subOff || !subCues.length) { if (subEl.textContent) subEl.textContent = ''; return; }
+    var t = video.currentTime, txt = '';
+    for (var i = 0; i < subCues.length; i++) { if (subCues[i].a <= t && t <= subCues[i].b) { txt = subCues[i].t; break; } if (subCues[i].a > t) break; }
+    if (subEl.textContent !== txt) subEl.textContent = txt;
+  });
+  function applySubs() { if (subOff) subEl.textContent = ''; }
   function toggleSubs() {
     subOff = !subOff; applySubs();
     try { localStorage.setItem('subOff', subOff ? '1' : '0'); } catch (err) {}
