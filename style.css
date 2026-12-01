@@ -28,3 +28,5 @@ html,body{width:1920px;height:1080px;background:#000;color:#fff;font-family:sans
 #search input:focus,#search button:focus{outline:none;border-color:#2a6df4;box-shadow:0 0 0 4px #2a6df4}
 #search button{font-size:34px;padding:16px 40px;margin-right:20px;background:#223;color:#fff;border:3px solid #334}
 #hint{font-size:20px!important;line-height:1.3}
+
+video::cue { font-size: 4.5vh; background: rgba(0,0,0,0.6); color: #fff; }

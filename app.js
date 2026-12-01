@@ -169,7 +169,28 @@
     if (hls) { hls.destroy(); hls = null; }
     triedHls = false;
     isHlsNow = /\.m3u8(\?|$)/i.test(u);
-    video.src = u; video.play();
+    while (video.firstChild) video.removeChild(video.firstChild);
+    var own = /\/x\//.test(u);
+    if (own) video.crossOrigin = 'anonymous'; else video.removeAttribute('crossorigin');
+    video.src = u;
+    if (own) {
+      var tr = document.createElement('track');
+      tr.kind = 'subtitles'; tr.srclang = 'nl'; tr.label = 'Ondertitels';
+      tr.src = u.replace('/x/', '/sub/'); tr.default = !subOff;
+      video.appendChild(tr);
+      setTimeout(applySubs, 500);
+    }
+    video.play();
+  }
+  var subOff = false;
+  try { subOff = localStorage.getItem('subOff') === '1'; } catch (err) {}
+  function applySubs() {
+    for (var i = 0; i < video.textTracks.length; i++) video.textTracks[i].mode = subOff ? 'hidden' : 'showing';
+  }
+  function toggleSubs() {
+    subOff = !subOff; applySubs();
+    try { localStorage.setItem('subOff', subOff ? '1' : '0'); } catch (err) {}
+    showOsd(subOff ? 'Ondertitels uit' : 'Ondertitels aan');
   }
   function play(c) {
     playingUrl = c.url;
@@ -339,6 +360,7 @@
     }
     if (panelOpen && k >= 48 && k <= 57) { jumpTo(k - 48); e.preventDefault(); return; }
     if (k === 405) { cycleFit(); e.preventDefault(); return; }
+    if (k === 460 || (!panelOpen && k === 48)) { toggleSubs(); e.preventDefault(); return; }
     if (k === 403) {
       var fc = (panelOpen && sel >= 1) ? filtered[sel - 1] : channels[playingIdx];
       toggleFav(fc); e.preventDefault(); return;
