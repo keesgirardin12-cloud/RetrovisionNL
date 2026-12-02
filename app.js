@@ -530,7 +530,7 @@
         var films = subs['Films'] || [];
         order = order.filter(function (k) { return k !== 'Films'; });
         l = order.map(function (k, n) {
-          var seq = (k === 'Sailor Moon' || k === 'ANIMANIACS' || k === 'Het Blafpoeder'), u = 'own://' + k;
+          var seq = (k === 'Sailor Moon' || k === 'ANIMANIACS' || k === 'Het Blafpoeder' || k === 'Ranma'), u = 'own://' + k;
           ownLists[u] = { items: subs[k].slice(), random: !seq };
           if (!seq) { ownKey = u; ownQueue = ownLists[u].items; ownShuffle(); }
           return { name: k + (seq ? ' (in volgorde)' : ' (willekeurig)'), group: OWNG, url: u, ord: n };
