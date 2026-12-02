@@ -214,11 +214,11 @@
     showOsd(subOff ? 'Ondertitels uit' : 'Ondertitels aan');
   }
   var YT_LISTS = [{ name: 'Alfred J. Kwak (in volgorde)', list: 'PLqSaUrah-p_l6Q4aZeMDEXwx73wWDJpnn' }];
-  var ytFrame = null;
+  var ytFrame = null, ytFocusT = null;
   function isYt(u) { return /^yt:\/\//.test(u || ''); }
   function ytBase() { var m = /^(https?:\/\/[^\/]+)/.exec(ownUrl || ''); return m ? m[1] : ''; }
   function ytCmd(c) { try { if (ytFrame) ytFrame.contentWindow.postMessage(c, '*'); } catch (err) {} }
-  function ytStop() { if (ytFrame) { ytFrame.parentNode.removeChild(ytFrame); ytFrame = null; } video.style.visibility = ''; }
+  function ytStop() { if (ytFocusT) { clearInterval(ytFocusT); ytFocusT = null; } if (ytFrame) { ytFrame.parentNode.removeChild(ytFrame); ytFrame = null; } video.style.visibility = ''; }
   function ytPlay(c) {
     ytStop();
     if (hls) { hls.destroy(); hls = null; }
@@ -231,6 +231,8 @@
     ytFrame.setAttribute('tabindex', '-1');
     ytFrame.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;border:0;z-index:1;background:#000';
     ytFrame.src = base + '/yt?list=' + encodeURIComponent(c.url.slice(5)) + '&start=' + (ytPos[c.url] || 0);
+    if (ytFocusT) clearInterval(ytFocusT);
+    ytFocusT = setInterval(function () { try { if (ytFrame && document.activeElement === ytFrame) { ytFrame.blur(); window.focus(); document.body.focus(); } } catch (err) {} }, 300);
     ytFrame.onload = function () { setTimeout(function () { try { window.focus(); document.body.focus(); } catch (err) {} }, 800); };
     document.body.appendChild(ytFrame);
     showOsd((playingIdx + 1) + '  ' + c.name);
