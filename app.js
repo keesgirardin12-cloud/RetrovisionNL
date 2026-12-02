@@ -213,7 +213,7 @@
     try { localStorage.setItem('subOff', subOff ? '1' : '0'); } catch (err) {}
     showOsd(subOff ? 'Ondertitels uit' : 'Ondertitels aan');
   }
-  var YT_LISTS = [{ name: 'Alfred J. Kwak (in volgorde)', list: 'PLqSaUrah-p_l6Q4aZeMDEXwx73wWDJpnn' }];
+  var YT_LISTS = [];
   var ytFrame = null, ytFocusT = null, ytShield = null;
   function isYt(u) { return /^yt:\/\//.test(u || ''); }
   function ytBase() { var m = /^(https?:\/\/[^\/]+)/.exec(ownUrl || ''); return m ? m[1] : ''; }
@@ -577,7 +577,7 @@
         var films = subs['Films'] || [];
         order = order.filter(function (k) { return k !== 'Films'; });
         l = order.map(function (k, n) {
-          var seq = (k === 'Sailor Moon' || k === 'ANIMANIACS' || k === 'Het Blafpoeder' || k === 'Ranma'), u = 'own://' + k;
+          var seq = (k === 'Sailor Moon' || k === 'ANIMANIACS' || k === 'Het Blafpoeder' || k === 'Ranma' || k === 'Alfred J. Kwak'), u = 'own://' + k;
           ownLists[u] = { items: subs[k].slice(), random: !seq };
           if (!seq) { ownKey = u; ownQueue = ownLists[u].items; ownShuffle(); }
           return { name: k + (seq ? ' (in volgorde)' : ' (willekeurig)'), group: OWNG, url: u, ord: n };
