@@ -213,8 +213,42 @@
     try { localStorage.setItem('subOff', subOff ? '1' : '0'); } catch (err) {}
     showOsd(subOff ? 'Ondertitels uit' : 'Ondertitels aan');
   }
+  var YT_LISTS = [{ name: 'Alfred J. Kwak (in volgorde)', list: 'PLqSaUrah-p_l6Q4aZeMDEXwx73wWDJpnn' }];
+  var ytFrame = null;
+  function isYt(u) { return /^yt:\/\//.test(u || ''); }
+  function ytBase() { var m = /^(https?:\/\/[^\/]+)/.exec(ownUrl || ''); return m ? m[1] : ''; }
+  function ytCmd(c) { try { if (ytFrame) ytFrame.contentWindow.postMessage(c, '*'); } catch (err) {} }
+  function ytStop() { if (ytFrame) { ytFrame.parentNode.removeChild(ytFrame); ytFrame = null; } video.style.visibility = ''; }
+  function ytPlay(c) {
+    ytStop();
+    if (hls) { hls.destroy(); hls = null; }
+    video.pause(); video.removeAttribute('src'); video.load(); video.style.visibility = 'hidden';
+    subCues = []; subEl.textContent = '';
+    var base = ytBase();
+    if (!base) { showOsd('Stel eerst Eigen lijst in (pc-server nodig)'); return; }
+    ytFrame = document.createElement('iframe');
+    ytFrame.setAttribute('allow', 'autoplay; encrypted-media');
+    ytFrame.setAttribute('tabindex', '-1');
+    ytFrame.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;border:0;z-index:1;background:#000';
+    ytFrame.src = base + '/yt?list=' + encodeURIComponent(c.url.slice(5)) + '&start=' + (ytPos[c.url] || 0);
+    ytFrame.onload = function () { setTimeout(function () { try { window.focus(); document.body.focus(); } catch (err) {} }, 800); };
+    document.body.appendChild(ytFrame);
+    showOsd((playingIdx + 1) + '  ' + c.name);
+  }
+  var ytPos = {};
+  try { ytPos = JSON.parse(localStorage.getItem('ytPos') || '{}'); } catch (err) { ytPos = {}; }
+  window.addEventListener('message', function (e) {
+    var d = e.data;
+    if (d && d.ytIndex !== undefined && isYt(playingUrl)) {
+      ytPos[playingUrl] = d.ytIndex;
+      try { localStorage.setItem('ytPos', JSON.stringify(ytPos)); } catch (err) {}
+      showOsd('Aflevering ' + (d.ytIndex + 1));
+    }
+  });
   function play(c) {
     playingUrl = c.url;
+    if (isYt(c.url)) { playingIdx = channels.indexOf(c); try { localStorage.setItem('last', c.url); } catch (err) {} ++playToken; ytPlay(c); return; }
+    ytStop();
     playingIdx = channels.indexOf(c);
     try { localStorage.setItem('last', c.url); } catch (err) {}
     var my = ++playToken;
@@ -235,6 +269,7 @@
   }
 
   function zap(d) {
+    if (isYt(playingUrl)) { ytCmd(d > 0 ? 'next' : 'prev'); return; }
     if (isOwn(playingUrl)) { ownNext(d); return; }
     if (!channels.length) return;
     var i = playingIdx < 0 ? 0 : (playingIdx + d + channels.length) % channels.length;
@@ -388,6 +423,7 @@
     }
     if (k === 19 || k === 415 || k === 179 || k === 413) {
       userPause = true;
+      if (isYt(playingUrl)) { ytCmd(k === 19 || k === 413 ? 'pause' : (k === 415 ? 'play' : 'toggle')); e.preventDefault(); return; }
       if (k === 19 || (k === 413)) video.pause();
       else if (k === 415) video.play();
       else { if (video.paused) video.play(); else video.pause(); }
@@ -443,7 +479,7 @@
   function autoResume() {
     clearTimeout(resumeTimer);
     resumeTimer = setTimeout(function () {
-      if (!userPause && video.paused && !video.ended && playingUrl && video.readyState > 0) { try { video.play(); } catch (err) {} }
+      if (!isYt(playingUrl) && !userPause && video.paused && !video.ended && playingUrl && video.readyState > 0) { try { video.play(); } catch (err) {} }
     }, 2500);
   }
   video.addEventListener('pause', autoResume);
@@ -536,6 +572,7 @@
           return { name: k + (seq ? ' (in volgorde)' : ' (willekeurig)'), group: OWNG, url: u, ord: n };
         });
         films.forEach(function (f, n) { f.group = OWNG; f.ord = 100 + n; l.push(f); });
+        YT_LISTS.forEach(function (y, n) { l.push({ name: y.name, group: OWNG, url: 'yt://' + y.list, ord: 90 + n }); });
       }
       extraLoaded[name] = true;
       var u = playingUrl;
