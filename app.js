@@ -432,6 +432,7 @@
     if (k === 32 || k === 406 && false) { if (video.paused) video.play(); else video.pause(); return; }
     function fmt(t) { t = Math.max(0, Math.floor(t)); var h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), x = t % 60; return (h ? h + ':' + (m < 10 ? '0' : '') : '') + m + ':' + (x < 10 ? '0' : '') + x; }
     function seek(d) {
+      if (isYt(playingUrl)) { ytCmd('seek:' + d); showOsd((d > 0 ? '\u23E9 +' : '\u23EA ') + d + ' s'); return true; }
       if (!isFinite(video.duration) || !video.duration) return false;
       video.currentTime = Math.min(Math.max(0, video.currentTime + d), video.duration - 1);
       showOsd((d > 0 ? '\u23E9 ' : '\u23EA ') + fmt(video.currentTime) + ' / ' + fmt(video.duration));
