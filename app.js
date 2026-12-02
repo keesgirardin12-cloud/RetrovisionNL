@@ -244,6 +244,11 @@
   try { ytPos = JSON.parse(localStorage.getItem('ytPos') || '{}'); } catch (err) { ytPos = {}; }
   window.addEventListener('message', function (e) {
     var d = e.data;
+    if (typeof d === 'string' && d.indexOf('key:') === 0 && isYt(playingUrl)) {
+      var kc = parseInt(d.slice(4), 10), ev = document.createEvent('Event');
+      ev.initEvent('keydown', true, true); ev.keyCode = kc;
+      document.dispatchEvent(ev); return;
+    }
     if (d && d.ytIndex !== undefined && isYt(playingUrl)) {
       ytPos[playingUrl] = d.ytIndex;
       try { localStorage.setItem('ytPos', JSON.stringify(ytPos)); } catch (err) {}
