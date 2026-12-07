@@ -173,10 +173,17 @@
     video.removeAttribute('crossorigin');
     subCues = []; subEl.textContent = '';
     video.src = u;
+    subShift = 0; try { subShift = parseFloat(localStorage.getItem('subShift:' + u) || '0') || 0; } catch (err) {}
     if (/\/x\//.test(u)) loadSubs(u.replace('/x/', '/sub/'), u);
     video.play();
   }
-  var subOff = false, subCues = [], subFor = '';
+  var subOff = false, subCues = [], subFor = '', subShift = 0;
+  function shiftKey() { return 'subShift:' + (streamUrl || ''); }
+  function adjustSubs(d) {
+    subShift = Math.round((subShift + d) * 10) / 10;
+    try { localStorage.setItem(shiftKey(), String(subShift)); } catch (err) {}
+    showOsd('Ondertitels ' + (subShift > 0 ? '+' : '') + subShift.toFixed(1) + ' s  (1 = eerder, 3 = later)');
+  }
   try { subOff = localStorage.getItem('subOff') === '1'; } catch (err) {}
   var subEl = document.createElement('div');
   subEl.id = 'subs'; document.body.appendChild(subEl);
@@ -203,7 +210,7 @@
   }
   video.addEventListener('timeupdate', function () {
     if (subOff || !subCues.length) { if (subEl.textContent) subEl.textContent = ''; return; }
-    var t = video.currentTime, txt = '';
+    var t = video.currentTime - subShift, txt = '';
     for (var i = 0; i < subCues.length; i++) { if (subCues[i].a <= t && t <= subCues[i].b) { txt = subCues[i].t; break; } if (subCues[i].a > t) break; }
     if (subEl.textContent !== txt) subEl.textContent = txt;
   });
@@ -426,6 +433,7 @@
     }
     if (panelOpen && k >= 48 && k <= 57) { jumpTo(k - 48); e.preventDefault(); return; }
     if (k === 405) { cycleFit(); e.preventDefault(); return; }
+    if (!panelOpen && (k === 49 || k === 51) && subCues.length) { adjustSubs(k === 49 ? -0.5 : 0.5); e.preventDefault(); return; }
     if (k === 460 || (!panelOpen && k === 48)) { toggleSubs(); e.preventDefault(); return; }
     if (k === 403) {
       var fc = (panelOpen && sel >= 1) ? filtered[sel - 1] : channels[playingIdx];
